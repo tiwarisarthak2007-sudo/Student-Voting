@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Voting Portal</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Campus Voting Portal for secure student elections">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Campus Voting Portal</h1>
+    <p id="userStatus" style="margin-top: 0.5rem; color: var(--text-secondary);">Not logged in</p>
+    <button id="logoutBtn" class="btn hidden" style="margin-top: 1rem;">Logout</button>
+  </header>
+
+  <main>
+    <section id="authSection" class="glass-panel">
+      <h2>Verify Phone Number</h2>
+      <p style="margin-top: 0.5rem; color: var(--text-secondary);">Use your phone number to securely authenticate and cast your vote.</p>
+      
+      <div id="phoneAuthStep1" style="margin-top: 1.5rem;">
+        <form id="phoneForm">
+          <div style="display: flex; gap: 0.5rem; align-items: stretch; margin-bottom: 1rem;">
+             <div style="background: rgba(15, 23, 42, 0.5); border: 1px solid var(--glass-border); color: var(--text-secondary); border-radius: 0.5rem; display: flex; align-items: center; padding: 0 1rem; font-weight: 600;">+91</div>
+             <input type="tel" id="phoneNumberInput" class="input-field" style="margin-bottom: 0; flex: 1;" placeholder="10-digit Phone Number" required pattern="[0-9]{10}">
+          </div>
+          <button type="submit" id="sendOtpBtn" class="btn" style="width: 100%; padding: 1rem; font-size: 1.1rem;">Send OTP</button>
+        </form>
+      </div>
+
+      <div id="phoneAuthStep2" class="hidden" style="margin-top: 1.5rem;">
+        <form id="otpForm">
+          <input type="text" id="otpInput" class="input-field" placeholder="Enter 6-digit OTP" required pattern="[0-9]{6}">
+          <button type="submit" id="verifyOtpBtn" class="btn" style="width: 100%; margin-top: 0.5rem; padding: 1rem; font-size: 1.1rem;">Verify & Login</button>
+        </form>
+      </div>
+
+      <div id="recaptcha-container" style="margin-top: 1rem; display: flex; justify-content: center;"></div>
+      <p id="authMessage" style="color: var(--danger); margin-top: 1rem; text-align: center; font-weight: 500;"></p>
+    </section>
+
+    <section id="dashboardSection" class="hidden">
+      <h2 style="margin-bottom: 1.5rem; font-size: 1.75rem;">Active Elections</h2>
+      <div id="electionsContainer">
+        <!-- Elections populated dynamically -->
+      </div>
+    </section>
+  </main>
+  
+  <script type="module" src="js/student-app.js"></script>
+</body>
+</html>
