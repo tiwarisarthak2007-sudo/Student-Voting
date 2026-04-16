@@ -17,27 +17,16 @@
 
   <main>
     <section id="authSection" class="glass-panel">
-      <h2>Verify Phone Number</h2>
-      <p style="margin-top: 0.5rem; color: var(--text-secondary);">Use your phone number to securely authenticate and cast your vote.</p>
+      <h2 style="text-align: center;">Voter Authentication</h2>
+      <p style="margin-top: 0.5rem; color: var(--text-secondary); text-align: center;">Sign in securely with your Google or University account to cast your vote.</p>
       
-      <div id="phoneAuthStep1" style="margin-top: 1.5rem;">
-        <form id="phoneForm">
-          <div style="display: flex; gap: 0.5rem; align-items: stretch; margin-bottom: 1rem;">
-             <div style="background: rgba(15, 23, 42, 0.5); border: 1px solid var(--glass-border); color: var(--text-secondary); border-radius: 0.5rem; display: flex; align-items: center; padding: 0 1rem; font-weight: 600;">+91</div>
-             <input type="tel" id="phoneNumberInput" class="input-field" style="margin-bottom: 0; flex: 1;" placeholder="10-digit Phone Number" required pattern="[0-9]{10}">
-          </div>
-          <button type="submit" id="sendOtpBtn" class="btn" style="width: 100%; padding: 1rem; font-size: 1.1rem;">Send OTP</button>
-        </form>
+      <div style="margin-top: 1.5rem; text-align: center;">
+        <button id="googleSignInBtn" class="btn" style="width: 100%; padding: 1rem; font-size: 1.1rem; background-color: white; color: #333; border: 1px solid #ddd; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" alt="Google logo" style="width: 20px; height: 20px;">
+          Sign in with Google
+        </button>
       </div>
 
-      <div id="phoneAuthStep2" class="hidden" style="margin-top: 1.5rem;">
-        <form id="otpForm">
-          <input type="text" id="otpInput" class="input-field" placeholder="Enter 6-digit OTP" required pattern="[0-9]{6}">
-          <button type="submit" id="verifyOtpBtn" class="btn" style="width: 100%; margin-top: 0.5rem; padding: 1rem; font-size: 1.1rem;">Verify & Login</button>
-        </form>
-      </div>
-
-      <div id="recaptcha-container" style="margin-top: 1rem; display: flex; justify-content: center;"></div>
       <p id="authMessage" style="color: var(--danger); margin-top: 1rem; text-align: center; font-weight: 500;"></p>
     </section>
 
