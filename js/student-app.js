@@ -11,11 +11,17 @@ import {
   where, 
   onSnapshot, 
   doc, 
+  getDoc,
   setDoc
 } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 
 const authSection = document.getElementById('authSection');
 const dashboardSection = document.getElementById('dashboardSection');
+const facialAuthSection = document.getElementById('facialAuthSection');
+const facialAuthStatus = document.getElementById('facialAuthStatus');
+const facialAuthError = document.getElementById('facialAuthError');
+const webcam = document.getElementById('webcam');
+const webcamCanvas = document.getElementById('webcamCanvas');
 const googleSignInBtn = document.getElementById('googleSignInBtn');
 const authMessage = document.getElementById('authMessage');
 const provider = new GoogleAuthProvider();
@@ -28,22 +34,24 @@ let charts = {}; // Store chart instances by electionId
 let activeUnsubscribes = []; // To easily clean up listeners on logout
 
 // Auth State Observer
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
   if (user) {
     currentUser = user;
     userStatus.textContent = `Logged in as: ${user.email || 'User'}`;
     authSection.classList.add('hidden');
-    dashboardSection.classList.remove('hidden');
     logoutBtn.classList.remove('hidden');
-    loadActiveElections();
+    await startFacialAuthFlow();
   } else {
     currentUser = null;
     userStatus.textContent = 'Not logged in';
     authSection.classList.remove('hidden');
     dashboardSection.classList.add('hidden');
+    facialAuthSection.classList.add('hidden');
     logoutBtn.classList.add('hidden');
     electionsContainer.innerHTML = '';
-    // No specific UI reset needed for Google Auth
+    
+    // Stop the webcam feed aggressively on logout
+    if (typeof stopWebcam === "function") stopWebcam();
     
     // Cleanup
     activeUnsubscribes.forEach(unsub => unsub());
@@ -240,7 +248,115 @@ async function castVote(electionId, candidateId) {
       userId: currentUser.uid,
       votedAt: new Date()
     });
-  } catch (err) {
+} catch (err) {
     alert("Error casting vote: " + err.message);
   }
 }
+
+// --- Facial Authentication Logic ---
+let modelsLoaded = false;
+let currentStream = null;
+
+async function loadModels() {
+  if (modelsLoaded) return;
+  facialAuthStatus.textContent = 'Loading Biometric Models (this may take a moment)...';
+  // Note: Model loading uses cdn.jsdelivr.net to fetch raw weights statically
+  const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/';
+  await Promise.all([
+    faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
+    faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+    faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+  ]);
+  modelsLoaded = true;
+}
+
+function startWebcam() {
+  return new Promise((resolve, reject) => {
+    navigator.mediaDevices.getUserMedia({ video: {} })
+      .then(stream => {
+        currentStream = stream;
+        webcam.srcObject = stream;
+        webcam.onloadedmetadata = () => resolve();
+      })
+      .catch(err => reject(err));
+  });
+}
+
+function stopWebcam() {
+  if (currentStream) {
+    currentStream.getTracks().forEach(track => track.stop());
+    webcam.srcObject = null;
+    currentStream = null;
+  }
+}
+
+async function startFacialAuthFlow() {
+  facialAuthSection.classList.remove('hidden');
+  facialAuthError.textContent = '';
+  
+  try {
+    await loadModels();
+    facialAuthStatus.textContent = 'Starting Webcam...';
+    await startWebcam();
+    
+    // Validate if the user exists with a descriptor
+    const userDocRef = doc(db, 'users', currentUser.uid);
+    const userDoc = await getDoc(userDocRef);
+    
+    facialAuthStatus.textContent = 'Please look directly at the camera... Scanning...';
+    
+    // Buffer time for camera to initialize exposure
+    await new Promise(r => setTimeout(r, 1500));
+    
+    const detection = await faceapi.detectSingleFace(webcam).withFaceLandmarks().withFaceDescriptor();
+    
+    if (!detection) {
+      throw new Error("No face detected. Please ensure you are in a well-lit room facing the camera directly.");
+    }
+    
+    const descriptorArray = Array.from(detection.descriptor);
+    
+    if (userDoc.exists() && userDoc.data().faceDescriptor) {
+      // VERIFY PHASE
+      facialAuthStatus.textContent = 'Verifying identity against profile...';
+      const storedDescriptorArray = userDoc.data().faceDescriptor;
+      const storedDescriptor = new Float32Array(storedDescriptorArray);
+      
+      const distance = faceapi.euclideanDistance(detection.descriptor, storedDescriptor);
+      
+      // 0.6 distance is the standard threshold for SSD Mobilenet V1
+      if (distance < 0.6) {
+        facialAuthStatus.textContent = 'Identity Verified! Unlocking Dashboard...';
+        setTimeout(() => {
+          stopWebcam();
+          facialAuthSection.classList.add('hidden');
+          dashboardSection.classList.remove('hidden');
+          loadActiveElections();
+        }, 1200);
+      } else {
+         throw new Error("Facial verification failed. Face does not match the registered voter for this account.");
+      }
+    } else {
+      // FIRST-TIME REGISTER PHASE
+      facialAuthStatus.textContent = 'First time login detected. Registering biometric profile securely...';
+      await setDoc(userDocRef, { faceDescriptor: descriptorArray }, { merge: true });
+      
+      facialAuthStatus.textContent = 'Profile successfully registered! Unlocking Dashboard...';
+      setTimeout(() => {
+        stopWebcam();
+        facialAuthSection.classList.add('hidden');
+        dashboardSection.classList.remove('hidden');
+        loadActiveElections();
+      }, 1200);
+    }
+    
+  } catch (err) {
+    facialAuthStatus.textContent = '';
+    facialAuthError.textContent = err.message;
+    // Log out forcefully due to biometric rejection
+    setTimeout(() => {
+      signOut(auth);
+    }, 4500);
+  }
+}
+
